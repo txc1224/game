@@ -1,0 +1,4 @@
+# Keep the hand-authored Vite static demo trackable; the root ignores public build output.
+!/public/
+/public/*
+!/public/rainy-night/
