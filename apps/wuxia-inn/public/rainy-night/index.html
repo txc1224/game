@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111916">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="gaming">
+<meta name="description" content="悦来客栈三日掌柜：雨夜一碗面起家，备货、营业、待客，三日定结局。">
+<title>悦来客栈 · 三日掌柜</title>
+<style>
+:root{color-scheme:dark;--night:#101815;--paper:#eee2c6;--muted:#bdb397;--line:#61513a;--serif:"Songti SC","Noto Serif CJK SC",SimSun,serif;--sans:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#29342a,var(--night) 75%);color:var(--paper);font:16px var(--sans)}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #ffe1a0;outline-offset:4px}[hidden]{display:none!important}
+.shell{width:min(1260px,calc(100% - 72px));margin:auto;padding:28px 0 18px}.mast,.brand,.chapter,.hud,.tally,.notes,.steps{display:flex;align-items:center}
+.mast{justify-content:space-between;gap:20px;padding-bottom:22px}.brand{gap:13px}.seal{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #da8768;background:#843d2d;color:#ffdfb7;box-shadow:inset 0 0 0 3px #843d2d,inset 0 0 0 4px #c77758;font:700 24px var(--serif);transform:rotate(-4deg)}
+h1,h2,p{margin:0}h1{font:700 27px var(--serif);letter-spacing:.16em}.kicker{font-size:11px;font-weight:700;letter-spacing:.26em;color:var(--muted);margin-top:3px}.chapter{gap:9px;color:#e5c18a;font-size:12px;font-weight:700;white-space:nowrap}.chapter::before{content:"";width:6px;height:6px;rotate:45deg;background:#d8a35e;box-shadow:0 0 11px #b67941}
+.frame{border:1px solid var(--line);box-shadow:0 15px 55px #0007;background:#171713}.scene{position:relative;overflow:hidden;height:clamp(360px,56vh,570px);isolation:isolate}.art{width:100%;height:100%;display:block}
+.scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 55%,transparent 38%,#080b0ab2 112%),linear-gradient(#0a0e0c5c,transparent 22%)}
+.hud{position:absolute;z-index:1;top:20px;inset-inline:20px;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}.hud .tag,.amount{padding:8px 12px;border:1px solid #956e4894;background:#171b17ee;color:#f2dbb2;font-size:12px;font-weight:650;letter-spacing:.08em}.amount{gap:8px;align-items:center}.amount b{font:700 21px/1 var(--serif);font-variant-numeric:tabular-nums}.coin{display:inline-block;flex:none;width:15px;height:15px;border:2px solid #d6aa59;border-radius:50%;position:relative}.coin::after{content:"";position:absolute;inset:3px;border:1px solid #d6aa59}.loc{display:block;color:#c6b99d;letter-spacing:.02em;font-size:10px;margin-top:4px}.tally{display:grid;gap:5px}.tally span{white-space:nowrap}.tally .renown{color:#d0c2a5;font-size:10px}.renown b{font-size:14px}
+/* Scene state: what the window shows, who is in the room, and what is on the tables. */
+.rain{animation:rain .65s linear infinite}.slow{animation-duration:.92s}.flame{transform-box:fill-box;transform-origin:center;animation:breathe 2.9s ease-in-out infinite alternate}.steam{animation:steam 2.4s ease-out infinite;transform-box:fill-box;transform-origin:bottom}.scene[data-still] *{animation-play-state:paused}
+.day-window,.storm-rain,.out-view{display:none}.scene[data-sky="day"] .night-sky{display:none}.scene[data-sky="day"] .day-window{display:block}.scene[data-sky="storm"] .storm-rain{display:block}.scene[data-sky="storm"] .moon{opacity:.2}.scene[data-sky="storm"] .room-layer{filter:brightness(.82)}.scene[data-sky="day"] .room-layer use[href="#lamp"]{opacity:.4}
+.scene[data-view="out"]{background:#b8b896}.scene[data-view="out"] .room-layer{visibility:hidden}.scene[data-view="out"] .out-view{display:block}.scene[data-view="out"]::after{background:radial-gradient(ellipse at 50% 45%,transparent 48%,#35291455 118%)}.market-stall{display:none}.scene[data-out="market"] .market-stall{display:block}
+.door-guests,.seat,.meal,.coins,.prop path{opacity:0;transition:opacity .4s ease}.seat{translate:5px 7px;transition:opacity .4s,translate .45s}.seat.show{translate:0 0}
+.scene[data-door="2"] .door-pair,.scene[data-door="3"] .door-crowd{opacity:1}.scene[data-seats~="a"] .seat-a,.scene[data-seats~="b"] .seat-b,.scene[data-seats~="c"] .seat-c{opacity:1;translate:0 0}
+.scene[data-served~="a"] .meal-a,.scene[data-served~="b"] .meal-b,.scene[data-served~="c"] .meal-c,.scene[data-coins~="a"] .coins-a,.scene[data-coins~="b"] .coins-b,.scene[data-coins~="c"] .coins-c{opacity:1}.scene[data-prop="pack"] .prop-pack,.scene[data-prop="blade"] .prop-blade{opacity:1}
+.lightning{animation:flash 6.5s steps(1,end) infinite}
+@keyframes rain{to{transform:translate(-24px,84px)}}@keyframes breathe{from{opacity:.52;scale:.92}to{opacity:.86;scale:1.05}}@keyframes steam{0%{transform:translateY(5px);opacity:0}40%{opacity:.7}100%{transform:translateY(-10px);opacity:0}}@keyframes flash{0%,86%,94%,100%{opacity:0}87%,90%{opacity:.55}88%,92%{opacity:.12}}
+.console{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 30px;padding:20px 25px;background:linear-gradient(105deg,#241e18,#171813 70%);border-top:1px solid #937449}.speaker{font-size:12px;letter-spacing:.2em;font-weight:700;color:#e2b67b;margin-bottom:6px}.dialog{font:700 clamp(19px,2.2vw,27px)/1.36 var(--serif);color:#f4e7c9}.hint{font-size:13px;color:var(--muted);line-height:1.55;margin-top:7px}
+.actions{display:flex;flex-direction:column;gap:8px;align-items:stretch}.action{display:flex;justify-content:space-between;align-items:center;gap:20px;min-width:192px;min-height:52px;padding:0 15px;border:1px solid #e48a64;background:#924633;box-shadow:inset 0 0 0 3px #924633,inset 0 0 0 4px #bd6b4e,0 4px 0 #48271e;color:#fff0d3;font-weight:750;letter-spacing:.09em;transition:transform .16s,background .16s}.action:hover{background:#a8543d;transform:translateY(-2px)}.action:active{transform:translateY(2px)}.action kbd{font:11px var(--sans);letter-spacing:0;border:1px solid #f4c09d88;padding:2px 4px;white-space:nowrap}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:320px}.choice{min-height:58px;min-width:150px;padding:8px 12px;border:1px solid #a77d52;background:#342922;color:#ffebc7;text-align:left;transition:background .16s,transform .16s}.choice:hover:not(:disabled){background:#513929;transform:translateY(-2px)}.choice:active:not(:disabled){transform:translateY(2px)}.choice:disabled{opacity:.42;cursor:not-allowed}.choice strong,.choice small{display:block}.choice small{margin-top:4px;color:#ebc68a;font-size:11px}
+.notes{justify-content:space-between;gap:12px;padding-top:14px;color:var(--muted)}.steps{list-style:none;padding:0;margin:0;gap:11px;font-size:12px}.steps li{display:flex;align-items:center;gap:7px;white-space:nowrap}.steps li:not(:last-child)::after{content:"";height:1px;width:18px;margin-left:4px;background:#65563e}.steps b{font:600 10px var(--sans);color:#bca681}.steps [aria-current]{color:#f4cd8c}.steps .done{color:#b6cc9b}.motion{min-height:44px;padding:0 9px;background:transparent;border:1px solid transparent;color:var(--muted);font-size:12px;white-space:nowrap}.motion:hover{border-color:var(--line);color:var(--paper)}
+@media(max-width:700px){.shell{width:calc(100% - 24px);padding-top:16px}.mast{padding-bottom:15px;gap:8px}h1{font-size:23px}.kicker{font-size:10px}.chapter{font-size:10px}.scene{height:clamp(280px,44vh,400px)}.hud{top:10px;inset-inline:10px}.hud .tag,.amount{padding:6px 8px}.console{grid-template-columns:1fr;padding:14px 14px 17px}.action{width:100%}.choices{min-width:0;grid-template-columns:1fr 1fr}.choice{min-width:0}.notes{padding-top:7px}.steps{flex-wrap:wrap}}
+@media(max-width:365px){.brand{gap:8px}.seal{width:32px;height:32px;font-size:19px}.steps{gap:5px}.steps li{gap:4px}.steps li:not(:last-child)::after{width:7px}.motion{padding-inline:3px}.chapter{gap:5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="mast">
+  <div class="brand"><span class="seal" aria-hidden="true">栈</span><div><h1>悦来客栈</h1><p class="kicker">武侠经营 · 三日掌柜</p></div></div>
+  <p class="chapter">山驿 · 雨夜起家</p>
+</header>
+<div class="frame">
+<div class="scene" id="scene" data-view="room" data-sky="night" data-door="2">
+<svg class="art" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="wall" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#271914"/><stop offset=".62" stop-color="#5e3c25"/><stop offset="1" stop-color="#271e17"/></linearGradient>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172b32"/><stop offset="1" stop-color="#65817a"/></linearGradient>
+  <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#a1b5a7"/><stop offset="1" stop-color="#fae3ab"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#633e29"/><stop offset="1" stop-color="#211912"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#f5b664" stop-opacity=".65"/><stop offset="1" stop-color="#dd793b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pool"><stop stop-color="#d99757" stop-opacity=".58"/><stop offset="1" stop-color="#b96738" stop-opacity="0"/></radialGradient>
+  <linearGradient id="lantern"><stop stop-color="#b64c28"/><stop offset=".49" stop-color="#ffe39a"/><stop offset="1" stop-color="#b64c28"/></linearGradient>
+  <pattern id="grain" width="77" height="15" patternUnits="userSpaceOnUse"><path d="M0 4h28l10 2h39M9 11h39m9 0h20" stroke="#ad7754" stroke-opacity=".19" fill="none"/></pattern>
+  <pattern id="showers" width="48" height="84" patternUnits="userSpaceOnUse"><path d="m17 3-8 28m27 12-7 25M5 58l-4 14" stroke="#cae3dc" stroke-opacity=".45" stroke-width="1.4"/></pattern>
+  <clipPath id="outside"><path d="M348 73h360v338H348zM769 138h206v184H769z"/></clipPath>
+  <g id="outdoors">
+    <path d="M0 0h1200v600H0z" fill="url(#dawn)"/>
+    <circle cx="704" cy="161" r="73" fill="#ffddb0" opacity=".43"/><circle cx="704" cy="161" r="47" fill="#fff0bb"/>
+    <path d="M0 310 143 217l105 41 98-106 74 52 91 90 106-58 79 64 70-6 140-95 141 86 153-33v140H0z" fill="#8b9a85"/>
+    <path d="m0 368 172-65 92-10 100 44 147-67 94 61 118 12 116-35 118 31 243-58v190H0z" fill="#667e64"/>
+    <path d="M0 426q189-63 375-57t353 17q211-40 472-3v217H0Z" fill="#899275"/>
+    <path d="M530 372q185 21 147 78-28 41 124 150H260q262-94 257-144-3-37 54-58z" fill="#c7ae80"/>
+  </g>
+  <g id="lamp"><ellipse class="flame" rx="118" ry="113" fill="url(#light)"/><path d="M0-87v45m0 65v16" stroke="#8d5a34" stroke-width="3"/><path d="M-24-26Q-38 0-21 19h42Q38 0 24-26Z" fill="url(#lantern)" stroke="#de8951" stroke-width="2"/><path d="M-16-25Q-25 0-14 19m30-44q9 25-2 44M0-25v44" fill="none" stroke="#b65f3c" stroke-width="1.5"/><path d="M-24-27h48m-45 47h42" stroke="#793921" stroke-width="5"/><path d="M-3 34h6l5 18H-8z" fill="#c05c38"/></g>
+  <g id="jar"><path d="M-18-34h36v8C39-12 32 16 19 23h-38C-32 16-39-12-18-26Z" fill="#302923" stroke="#945a37" stroke-width="2"/><path d="M-19-32h38m-40 6h42" stroke="#ba7953" stroke-width="3"/><path d="m1-17 13 11L1 10-12-6Z" fill="#9a4935"/><path d="M-21-17Q-28-7-25 6" stroke="#805942" stroke-width="3" fill="none"/></g>
+  <g id="inn-table">
+    <ellipse cy="515" rx="101" ry="12" fill="#231a14" opacity=".59"/>
+    <path d="M-80 444h160l-7 73h-12l-6-58H-60l-6 58h-12z" fill="#3f291e" stroke="#231b13" stroke-width="4"/>
+    <path d="m-77 409 151-1 24 37H-99z" fill="#996747" stroke="#3a2a20" stroke-width="4"/><path d="m-87 435 176-1m-167-13 157-1" fill="none" stroke="#bc895b" stroke-width="2"/><path d="M-98 445h196v13H-98z" fill="#5c3b28" stroke="#312318" stroke-width="3"/>
+    <path d="m-83 434 28-9m-25 12 28-9" stroke="#dbb780" stroke-width="2"/>
+  </g>
+  <g id="bowl">
+    <ellipse cy="16" rx="42" ry="9" fill="#39251c" opacity=".73"/><path d="M-38 1h76q-10 23-38 23t-38-23z" fill="#c4b69a" stroke="#553c28" stroke-width="2"/>
+    <ellipse rx="38" ry="10" fill="#dfcdaa" stroke="#f2deae" stroke-width="2"/><ellipse rx="30" ry="6.5" fill="#b47743"/>
+    <path d="M-21 0q6-8 16-2t14 1 12-1m-33 4q4-4 9-1 7 5 13 0" fill="none" stroke="#f3d28b" stroke-width="2"/><path d="m-15-1 5-2m23 2 5 2m-15-4 3 1" stroke="#55714c" stroke-width="3"/>
+    <g class="steam" stroke="#fff0c7" stroke-width="2" fill="none" stroke-linecap="round"><path d="M-15-9q-8-8 0-14t0-13m15 26q8-8 0-15t2-13m12 28q-4-8 1-11"/></g>
+  </g>
+  <g id="coins"><ellipse rx="21" ry="5" fill="#39261b"/><path d="m-13-9 16-4 14 7-4 6-20 1z" fill="#edc77f" stroke="#81582e" stroke-width="2"/><path d="M0-18v-8m-12 10-5-4m27 4 5-4" stroke="#ffd88e" stroke-width="2" stroke-linecap="round"/></g>
+  <g id="seated">
+    <path d="M-36 39v72m69-72v72M-40 55h78" stroke="#2c2119" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-22 1q-28 12-37 54l16 10 33-27 20 4 31 23 15-13Q44 8 20 1z" fill="var(--robe)" stroke="var(--edge,#1e3028)" stroke-width="4"/>
+    <path d="M-20 3 3 28 19 3M-35 36l-9 19m79-19 8 18" fill="none" stroke="#a59165" stroke-width="4"/>
+    <path d="M-18-38h37v20L12-4 0 2-11-5l-7-13Z" fill="#c6976f" stroke="#3b2920" stroke-width="3"/>
+    <path d="M-9-20h4m10 0h4m-12 11q4 3 8 0" stroke="#483128" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M-53-33-23-43-5-67 7-68l18 21 31 14-9 8h-92z" fill="var(--hat,#a48b59)" stroke="#392d20" stroke-width="3"/>
+    <path d="M-43-31 0-58l49 27m-74 0L0-58l23 27" fill="none" stroke="#d1ae71" stroke-width="2"/>
+  </g>
+  <g id="standing">
+    <ellipse cy="111" rx="44" ry="8" fill="#101914" opacity=".7"/>
+    <path d="m-22 53-10 52h23l9-36 11 36h24L25 50z" fill="var(--legs,#252c25)"/>
+    <path d="M-24-1Q-52 21-35 64H36Q49 24 24 1Z" fill="var(--robe)" stroke="var(--edge,#172a26)" stroke-width="4"/>
+    <path d="M-20 7 0 33 22 6m-57 44h70" fill="none" stroke="#a59165" stroke-width="3"/>
+    <path d="M-16-24h32v17L0 4l-16-11z" fill="#bf8e62"/>
+    <path d="M-54-24-23-39-3-61 12-61l20 24 28 13-10 7h-93Z" fill="var(--hat,#877656)" stroke="#252b22" stroke-width="3"/><path d="m-44-23 43-27 49 27M-26-21l25-27 22 25" fill="none" stroke="#aa966d" stroke-width="2"/>
+  </g>
+</defs>
+<g class="room-layer">
+<path d="M0 0h1200v600H0z" fill="url(#wall)"/><path d="M0 0h1200v430H0z" fill="url(#grain)"/>
+<path d="M320 51h412v378H320zm421 62h260v233H741z" fill="#241c16" stroke="#a56d42" stroke-width="4"/>
+<g clip-path="url(#outside)">
+  <g class="night-sky">
+    <path d="M310 57h696v379H310z" fill="url(#sky)"/>
+    <circle class="moon" cx="569" cy="151" r="53" fill="#b2c4aa" opacity=".15"/><circle class="moon" cx="569" cy="151" r="34" fill="#c7d1b3" opacity=".64"/>
+    <path d="M305 268q36-90 105-90 35-5 97 87l22 8q20-26 31-34 25-16 60-16 18-10 42-41 18-20 34-15l65 79 67-5 49-44 50 28 29 6 51 81v137H302Z" fill="#526b65"/>
+    <path d="m300 306 52-39 53 10 45-37 27 11 33 29 30 9 62 57 90-65 74-10 58-45 41 28 37 47 63 17 43-18v146H300Z" fill="#344d47"/>
+    <path d="m350 377 89-49 69 5 88 41 141-44 106-25 123 39v95H334z" fill="#263c37"/>
+    <g stroke="#263d36" stroke-width="5" fill="none"><path d="M396 399q-9-89-57-157m43 93-52-33m46 16 5-53M914 334q-5-58 38-108m-30 62 43-28m-35 10-5-33"/></g>
+    <path d="M333 369q87 9 132-7t110 3m175-69q50 13 114-3t141 2" fill="none" stroke="#9cbcaa" stroke-opacity=".35" stroke-width="3"/>
+    <path class="rain" d="M335-30h720v490H335z" fill="url(#showers)"/><path class="rain slow" d="M322-95h720v550H322z" fill="url(#showers)" opacity=".6"/>
+  </g>
+  <g class="day-window"><use href="#outdoors"/></g>
+  <g class="storm-rain"><path class="rain" d="M335-30h720v490H335z" fill="url(#showers)"/><path class="rain slow" d="M322-95h720v550H322z" fill="url(#showers)" opacity=".9"/><path class="rain" d="M359-60h720v520H359z" fill="url(#showers)" opacity=".7"/><rect class="lightning" x="310" y="57" width="696" height="379" fill="#f4f1d8"/></g>
+</g>
+<path d="M341 64h373v356H341zM763 131h219v198H763z" fill="none" stroke="#37261d" stroke-width="13"/>
+<path d="M758 229h230M815 132v196m55-196v196m55-196v196m-165-141h220m-220 85h220" stroke="#432d20" stroke-width="7"/>
+<path d="M732 336h278v14H732zM321 402h413v18H321z" fill="#935a35" stroke="#3e271b" stroke-width="5"/>
+<path d="M0 364h318v62H0zm735 0h465v62H735z" fill="#412b20"/><path d="M0 378h319m415 0h466" stroke="#855836" stroke-width="3"/>
+<path d="M0 415H1200V600H0z" fill="url(#floor)"/>
+<path d="M200 415 36 600m297-185L226 600m222-185-56 185m160-185-14 185m119-185 33 185m71-185 84 185m44-185 126 185m22-185 165 174M0 452h1200M0 490h1200M0 543h1200" stroke="#281d16" stroke-width="4" fill="none" opacity=".66"/>
+<ellipse cx="640" cy="486" rx="413" ry="119" fill="url(#pool)"/><ellipse cx="775" cy="372" rx="310" ry="196" fill="url(#pool)" opacity=".52"/>
+<g class="door-guests door-pair">
+  <use href="#standing" x="600" y="298" style="--robe:#456456"/>
+  <use href="#standing" x="706" y="298" style="--robe:#864d34;--edge:#392b22;--legs:#392b22"/>
+  <path d="M752 311q28 9 15 49l-19-5z" fill="#a78757" stroke="#523e2f" stroke-width="3"/>
+</g>
+<g class="door-guests door-crowd">
+  <use href="#standing" x="556" y="300" style="--robe:#5b5a7a;--edge:#2b2a3a"/>
+  <use href="#standing" x="656" y="296" style="--robe:#7a5a2e;--edge:#3b2c18;--legs:#3b2c18"/>
+  <use href="#standing" x="760" y="300" style="--robe:#4a6a72;--edge:#23353a"/>
+</g>
+<path d="M0 28h1200v30H0zm0 32h1200v11H0z" fill="#211912"/><path d="M0 51h1200" stroke="#a06e49" stroke-width="3"/>
+<path d="M89 20h27v410H89zM317 19h23v405h-23zM715 19h24v405h-24zM1002 19h29v411h-29z" fill="#35241a" stroke="#1d1812" stroke-width="3"/>
+<path d="M95 38v382M323 42v373M721 42v373m288-377v384" stroke="#926341" stroke-width="3"/>
+<path d="M116 70h64l-64 55zm201 0h-58l58 51zm424 0h55l-55 49zm260 0h-55l55 49z" fill="#493124" stroke="#281c14" stroke-width="4"/>
+<path d="M136 163h140m-140 79h140m-140 70h140" stroke="#261c15" stroke-width="11"/><path d="M136 159h140m-140 79h140m-140 70h140" stroke="#a16a41" stroke-width="3"/>
+<use href="#jar" transform="translate(167 141) scale(.64)"/><use href="#jar" transform="translate(226 137) scale(.83)"/><use href="#jar" transform="translate(182 218) scale(.8)"/><use href="#jar" transform="translate(237 221) scale(.7)"/><use href="#jar" transform="translate(157 292) scale(.62)"/><use href="#jar" transform="translate(226 285) scale(.91)"/>
+<use href="#lamp" transform="translate(372 154) scale(1.02)"/><use href="#lamp" transform="translate(737 171) scale(1.17)"/><use href="#lamp" transform="translate(1021 145) scale(.9)"/>
+<path d="M1043 162h83v151h-83z" fill="#2b2118" stroke="#8c603b" stroke-width="4"/><path d="M1051 172h67v132h-67z" fill="#65452c"/><text x="1085" y="207" fill="#d6a66a" font-size="25" font-family="serif" text-anchor="middle"><tspan x="1085">悦</tspan><tspan x="1085" dy="33">来</tspan><tspan x="1085" dy="33">栈</tspan></text>
+<path d="M70 359h217v116H70z" fill="#442b20" stroke="#201914" stroke-width="4"/><path d="M88 376h181v73H88z" fill="#543626" stroke="#966440" stroke-width="2"/><path d="M59 344h245v24H59z" fill="#825538" stroke="#33241a" stroke-width="3"/><path d="M66 348h226" stroke="#c08c57" stroke-width="2"/>
+<path d="M1005 386h181l-12 112h-159z" fill="#3f2c21" stroke="#251b15" stroke-width="4"/><path d="M993 377h207v22H993z" fill="#865b3b" stroke="#372719" stroke-width="4"/><use href="#jar" transform="translate(1133 354) scale(.85)"/>
+<g class="seat seat-a" transform="translate(430 358)"><use href="#seated" style="--robe:#456456"/></g>
+<g class="seat seat-b" transform="translate(655 358)"><use href="#seated" style="--robe:#864d34;--edge:#392b22"/>
+  <g class="prop"><path class="prop-pack" d="M38 8q27-2 26 34l-9 19-22-4-6-41z" fill="#a78757" stroke="#523e2f" stroke-width="3"/><path class="prop-blade" d="m-60 30 96-62 7 6-91 68z" fill="#c9cfd0" stroke="#4a4438" stroke-width="3"/><path class="prop-blade" d="m-64 32 12 14 9-8z" fill="#6b4a2c"/></g>
+</g>
+<g class="seat seat-c" transform="translate(880 358)"><use href="#seated" style="--robe:#5b5a7a;--edge:#2b2a3a"/></g>
+<use href="#inn-table" x="430"/><use href="#inn-table" x="655"/><use href="#inn-table" x="880"/>
+<use class="meal meal-a" href="#bowl" x="430" y="417"/><use class="meal meal-b" href="#bowl" x="655" y="417"/><use class="meal meal-c" href="#bowl" x="880" y="417"/>
+<use class="coins coins-a" href="#coins" x="496" y="426"/><use class="coins coins-b" href="#coins" x="721" y="426"/><use class="coins coins-c" href="#coins" x="946" y="426"/>
+<path d="M0 553q144-32 256 47H0zm1200-14q-133-20-248 61h248z" fill="#251d15" opacity=".52"/>
+</g>
+<g class="out-view">
+  <use href="#outdoors"/>
+  <path d="M0 0h1200v35L818 62H375L0 36ZM267 14h29v586h-29zm640 0h30v586h-30z" fill="#47382c"/>
+  <path d="M277 55v537m640-540v537" stroke="#967451" stroke-width="5"/>
+  <path d="M0 575h1200v25H0z" fill="#594333"/>
+  <g class="market-stall">
+    <use href="#standing" x="812" y="352" style="--robe:#6b6a4a;--edge:#3a3928;--legs:#3a3928;--hat:#6b6a4a"/>
+    <path d="M463 323h279l-15 30H479Z" fill="#ab684b" stroke="#543d30" stroke-width="4"/><path d="M488 350v166m230-166v166" stroke="#5a4534" stroke-width="10"/>
+    <path d="M478 447h250v48H478Z" fill="#8d6446" stroke="#553e2e" stroke-width="4"/><path d="M466 443h274v12H466z" fill="#b88e61" stroke="#5d4532" stroke-width="3"/>
+    <path d="M547 336h100v54H547z" fill="#ecd3a0" stroke="#76533a" stroke-width="3"/><text x="597" y="370" text-anchor="middle" font-size="22" font-family="serif" fill="#694631">面 摊</text>
+    <path d="M550 416h94l-11 24h-70Z" fill="#514339" stroke="#312a23" stroke-width="3"/><ellipse cx="597" cy="417" rx="47" ry="11" fill="#bd8b52" stroke="#564432" stroke-width="4"/><path class="steam" d="M577 410q-10-10 1-20m19 19q10-10 0-22m17 24q-8-8 2-18" fill="none" stroke="#fff6dc" stroke-width="3"/>
+  </g>
+</g>
+</svg>
+<div class="hud"><p class="tag"><span id="clock">第一夜 · 戌时</span><span class="loc" id="weather">雨大，店里还有火</span></p><p class="amount"><span class="coin" aria-hidden="true"></span><span class="tally"><span>柜上 <b id="silver">零</b> 两</span><span class="renown">口碑 <b id="renown">0</b> · 面 <b id="noodles">零</b></span></span></p></div>
+</div>
+<div class="console">
+  <div role="status" aria-atomic="true"><p class="speaker" id="speaker">门外 · 两位客人</p><h2 class="dialog" id="dialog">「掌柜的，借个地方避避雨。」</h2><p class="hint" id="hint">你是悦来客栈的新掌柜。请两位客人进来坐。</p></div>
+  <div class="actions"><button class="action" id="action" type="button"><span id="action-label">迎客入座</span><kbd aria-hidden="true">Enter ↵</kbd></button><div class="choices" id="choices" role="group" hidden></div></div>
+</div>
+</div>
+<div class="notes">
+  <ol class="steps" aria-label="三日进度"><li aria-current="step"><b>一</b>雨夜</li><li><b>二</b>早市</li><li><b>三</b>镖师</li><li><b>四</b>暴雨</li></ol>
+  <button class="motion" id="motion" type="button" aria-pressed="false">暂停雨景动画</button>
+</div>
+</main>
+<script>
+(() => {
+  const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const cn = (n) => n < 10 ? digits[n] : n < 20 ? '十' + (n % 10 ? digits[n % 10] : '') : digits[Math.floor(n / 10)] + '十' + (n % 10 ? digits[n % 10] : '');
+  const signed = (n) => n < 0 ? '−' + -n : String(n);
+  const desk = { a: '左桌', b: '中桌', c: '右桌' };
+  const robes = ['#864d34', '#5b5a7a', '#7a5a2e', '#4a6a72', '#6d4a5a'];
+  const edges = { '#456456': '#1e3028', '#3b4a63': '#26314a', '#864d34': '#392b22', '#5b5a7a': '#2b2a3a', '#7a5a2e': '#3b2c18', '#4a6a72': '#23353a', '#6d4a5a': '#33242b' };
+  const asks = ['「一碗面，多搁点葱。」', '「赶了半天路，先来碗热的。」', '「听说你家面不错，来一碗。」', '「随便来点什么，快就行。」', '「外头冷，面里多放两片姜。」'];
+  const thanks = ['呼噜噜吃完，抹抹嘴，放下三两银子。', '连汤喝得干净，碗底朝天。「再来三两，不用找了。」', '吃完打了个饱嗝，往桌上拍了三两银子。'];
+  const byId = (id) => document.getElementById(id);
+  const scene = byId('scene');
+  const action = byId('action');
+  const choices = byId('choices');
+  const progress = [...document.querySelectorAll('.steps li')];
+  const G = { silver: 0, renown: 0, noodles: 0 };
+  let name = 'intro';
+  let biz = null;
+  let pendingDay = 1;
+  const defaultRobes = { a: '#456456', b: '#864d34', c: '#5b5a7a' };
+  const crowdRobes = { a: '#5b5a7a', b: '#7a5a2e', c: '#4a6a72' };
+  let lastInput = -Infinity;
+  const flow = () => Math.max(1, 1 + G.renown);
+  const stock = () => `柜上${cn(G.silver)}两，口碑${signed(G.renown)}，灶上${cn(G.noodles)}份面。`;
+  const room = (chapter, sky, clock, weather) => ({ chapter, view: 'room', sky, clock, weather, door: 0, seats: [], served: [], coins: [], prop: '' });
+
+  function firstServed(who) {
+    const porter = who === 'a';
+    return { ...room(0, 'night', '第一夜 · 戌时', '雨大，店里还有火'), seats: ['a', 'b'], served: [who], prop: 'pack',
+      speaker: porter ? '左桌 · 行脚客' : '中桌 · 行商',
+      dialog: porter ? '「这口汤暖到心里了。下回走这条路，还来你家。」' : '「来得正好！三两拿着，我吃完就得赶路。」',
+      hint: porter ? '右桌行商摆摆手：「给我倒碗热茶就成，我还得赶路。」' : '左桌行脚客往火盆边挪了挪：「我先烤烤手，雨小了再走。」',
+      control: { type: 'next', label: porter ? '收下二两' : '收下三两', to: 'nightOne' } };
+  }
+
+  function morning(day) {
+    const max = Math.min(flow() + 1, 6);
+    const options = [];
+    for (let n = 0; n <= max; n++) options.push({ text: n ? `${cn(n)}份面` : '不买面', sub: n ? `花${cn(n)}两 · 一两一份` : '省下银两', disabled: n > G.silver, run: () => { G.silver -= n; G.noodles += n; pendingDay = day; }, to: 'biz' });
+    return { chapter: 1, view: 'out', out: 'market', clock: `第${cn(day)}天 · 清晨`, weather: '雨歇，山雾未散', door: 0, seats: [], served: [], coins: [], prop: '',
+      speaker: `第${cn(day)}天 · 山驿面摊`, dialog: '「掌柜的，今天要几份面？一两银一份。」',
+      hint: `${stock()}今天约莫来${cn(flow())}位客人，一位吃一碗，一碗三两。`,
+      control: { type: 'choice', prompt: '买几份面', options } };
+  }
+
+  function startBiz(day) {
+    const queue = [];
+    for (let i = 0; i < flow(); i++) queue.push({ seat: 'abc'[i % 3], robe: robes[i % robes.length], ask: asks[(i + day) % asks.length], phase: 'arrived', fed: false });
+    biz = { day, queue, index: 0, fed: 0, lost: 0, closed: false, bonus: false };
+  }
+
+  function bizStep() {
+    const { day, queue, index } = biz;
+    const guest = queue[index];
+    if (!guest) {
+      if (!biz.closed) { biz.closed = true; biz.bonus = biz.lost === 0 && biz.fed > 0; if (biz.bonus) G.renown += 1; }
+      return { ...room(1, 'night', `第${cn(day)}天 · 打烊`, '灯笼点起来了'),
+        speaker: `第${cn(day)}天 · 算账`,
+        dialog: `今日接待${cn(biz.fed)}位，进账${cn(biz.fed * 3)}两。${biz.lost ? `${cn(biz.lost)}位没吃上。` : '一位都没落下。'}`,
+        hint: `${biz.bonus ? '客人们都说这家店靠得住。口碑 +1。' : biz.lost ? '有人饿着肚子走了，口碑已经受损。明天多备些面。' : ''}${stock()}`,
+        control: { type: 'next', label: '点亮灯笼，入夜', to: day === 1 ? 'escort' : 'storm' } };
+    }
+    const shown = { ...room(1, 'day', `第${cn(day)}天 · 午时`, '雨歇，窗外有人赶路'), seats: [guest.seat], robes: { [guest.seat]: guest.robe } };
+    if (guest.phase === 'arrived') {
+      return { ...shown, speaker: `${desk[guest.seat]} · 第${cn(index + 1)}位客人`, dialog: guest.ask,
+        hint: G.noodles ? `灶上还有${cn(G.noodles)}份面。` : '灶上没面了。只能赔个不是，客人会失望（口碑 −1）。',
+        control: { type: 'next', label: G.noodles ? '端上一碗面' : '赔个不是', do: () => {
+          if (G.noodles) { G.noodles -= 1; G.silver += 3; guest.fed = true; biz.fed += 1; } else { G.renown -= 1; biz.lost += 1; }
+          guest.phase = 'result';
+        } } };
+    }
+    return { ...shown, served: guest.fed ? [guest.seat] : [], coins: guest.fed ? [guest.seat] : [], speaker: `${desk[guest.seat]} · 第${cn(index + 1)}位客人`,
+      dialog: guest.fed ? thanks[index % thanks.length] : '「没面了？……那算了。」',
+      hint: guest.fed ? '三两银子落在桌上。' : '客人搓着手站起来，退回了门外的风里。',
+      control: { type: 'next', label: index + 1 < queue.length ? '请下一位' : '打烊算账', do: () => { biz.index += 1; } } };
+  }
+
+  const steps = {
+    intro: () => ({ ...room(0, 'night', '第一夜 · 戌时', '雨大，店里还有火'), door: 2,
+      speaker: '门外 · 两位客人', dialog: '「掌柜的，借个地方避避雨。」',
+      hint: '你是悦来客栈的新掌柜，柜上一文不名。一位戴斗笠的行脚客，一位背着货包的行商。',
+      control: { type: 'next', label: '迎客入座', to: 'firstChoice' } }),
+    firstChoice: () => ({ ...room(0, 'night', '第一夜 · 戌时', '雨大，店里还有火'), seats: ['a', 'b'], prop: 'pack',
+      speaker: '灶上 · 最后一碗面', dialog: '两位客人，一碗热汤面。',
+      hint: '左桌行脚客冻得搓手；中桌行商赶路，愿多给一两。灶上没面了，只能给一位。',
+      control: { type: 'choice', prompt: '把面端给谁', options: [
+        { text: '左桌 · 行脚客', sub: '二两 · 口碑 +1', run: () => { G.silver += 2; G.renown += 1; }, to: 'firstPorter' },
+        { text: '中桌 · 行商', sub: '三两', run: () => { G.silver += 3; }, to: 'firstMerchant' }] } }),
+    firstPorter: () => firstServed('a'),
+    firstMerchant: () => firstServed('b'),
+    nightOne: () => ({ ...room(0, 'night', '第一夜 · 亥时', '雨小了，灯还亮着'), door: 0, seats: [], served: [], prop: '',
+      speaker: '第一夜 · 打烊', dialog: '送走两位客人，门栓落下。',
+      hint: `这就是你开张的头一晚。${stock()}天一亮要去山驿集市备面。`,
+      control: { type: 'next', label: '睡一觉，去集市', to: 'morningOne' } }),
+    morningOne: () => morning(1),
+    biz: bizStep,
+    escort: () => ({ ...room(2, 'night', '第二夜 · 戌时', '风紧，灯笼乱晃'), seats: ['b'], prop: 'blade', robes: { b: '#3b4a63' },
+      speaker: '中桌 · 镖师', dialog: '「包下你这店，今夜只住我们兄弟。八两，现银。」',
+      hint: `后头还有几个想进来烤火的路人，正站在檐下犹豫。${stock()}`,
+      control: { type: 'choice', prompt: '接不接这门生意', options: [
+        { text: '接下', sub: '得八两 · 口碑 −2', run: () => { G.silver += 8; G.renown -= 2; }, to: 'escortYes' },
+        { text: '婉拒', sub: '口碑 +1 · 一两茶钱', run: () => { G.silver += 1; G.renown += 1; }, to: 'escortNo' }] } }),
+    escortYes: () => ({ ...room(2, 'night', '第二夜 · 戌时', '风紧，灯笼乱晃'), seats: ['b'], coins: ['b'], prop: 'blade', robes: { b: '#3b4a63' },
+      speaker: '中桌 · 镖师', dialog: '「痛快。银子在这，门口我们自会守着。」',
+      hint: '镖车横在门口，檐下那几个人对望一眼，转身走进了风里。',
+      control: { type: 'next', label: '收下八两', to: 'nightTwo' } }),
+    escortNo: () => ({ ...room(2, 'night', '第二夜 · 戌时', '风紧，灯笼乱晃'), seats: ['b'], coins: ['b'], prop: 'blade', robes: { b: '#3b4a63' },
+      speaker: '中桌 · 镖师', dialog: '「也罢。来碗热茶，我们在檐下坐，火让给他们。」',
+      hint: '檐下的人进了门，掌柜给每人倒了碗热汤。镖师临走留下一两茶钱。',
+      control: { type: 'next', label: '天亮后再忙', to: 'nightTwo' } }),
+    nightTwo: () => ({ ...room(2, 'night', '第二夜 · 亥时', '风声里夹着远雷'), door: 0, seats: [], served: [], coins: [], prop: '',
+      speaker: '第二夜 · 打烊', dialog: '远处在打雷，明晚怕是有场大雨。',
+      hint: `最后一天了。${stock()}口碑越高，来的客人越多。`,
+      control: { type: 'next', label: '去集市', to: 'morningTwo' } }),
+    morningTwo: () => morning(2),
+    storm: () => {
+      const bowls = Math.min(G.noodles, 3);
+      return { ...room(3, 'storm', '第三夜 · 暴雨', '山道塌了，雨如泼水'), door: 3,
+        speaker: '门外 · 一队淋透的赶路人', dialog: '「掌柜的，行行好，山道塌了，让我们避一避。」',
+        hint: `${stock()}这两天的名声和本钱，今夜见分晓。`,
+        control: { type: 'choice', prompt: '雨夜怎么待客', options: [
+          { text: '免费施面', sub: '花三两 · 口碑 +2', disabled: G.silver < 3, run: () => { G.silver -= 3; G.noodles = Math.max(0, G.noodles - 3); G.renown += 2; }, to: 'stormGive' },
+          { text: '照常卖面', sub: bowls ? `卖${cn(bowls)}碗 · 得${cn(bowls * 3)}两` : '灶上没面', disabled: !bowls, run: () => { G.noodles -= bowls; G.silver += bowls * 3; }, to: 'stormSell' },
+          { text: '闭门不接', sub: '口碑 −2', run: () => { G.renown -= 2; }, to: 'stormShut' }] } };
+    },
+    stormGive: () => ({ ...room(3, 'storm', '第三夜 · 暴雨', '山道塌了，雨如泼水'), seats: ['a', 'b', 'c'], served: ['a', 'b', 'c'], robes: crowdRobes,
+      speaker: '第三夜 · 一锅接一锅', dialog: '把柜上的银子都换成了面，直到人人都捧上一碗。',
+      hint: '有人捧着碗哭了出来，有人说往后走这条道只认悦来客栈。',
+      control: { type: 'next', label: '守到雨停', to: 'ending' } }),
+    stormSell: () => {
+      const fed = ['a', 'b', 'c'].slice(0, Math.max(1, Math.min(3, flow())));
+      return { ...room(3, 'storm', '第三夜 · 暴雨', '山道塌了，雨如泼水'), seats: fed, served: fed, coins: fed, robes: crowdRobes,
+      speaker: '第三夜 · 雨里做生意', dialog: '雨再大，也还是有人掏出了银子。',
+      hint: '吃到面的人千恩万谢，没买到的人靠在墙边，把湿衣裳拧了又拧。',
+      control: { type: 'next', label: '守到雨停', to: 'ending' } };
+    },
+    stormShut: () => ({ ...room(3, 'storm', '第三夜 · 暴雨', '山道塌了，雨如泼水'), door: 0,
+      speaker: '第三夜 · 门栓落下', dialog: '雨声盖住了后面的敲门声。',
+      hint: '你吹熄了灯。柜上的银子一分没少，屋里却比外头还静。',
+      control: { type: 'next', label: '挨到天亮', to: 'ending' } }),
+    ending: () => {
+      const rich = G.silver >= 12, kind = G.renown >= 5;
+      const [speaker, dialog, hint] = rich && kind
+        ? ['结局 · 山道名店', '「悦来客栈？知道，那家的面，走这条道的都吃过。」', '名声传开了，柜子也沉了。三日后，有人在店门口挂了块新匾。']
+        : kind
+          ? ['结局 · 好掌柜', '「那家掌柜心善，没钱也给你碗热汤。」', '名声比银子多。店里还是旧桌椅，但路过的人都肯进来坐坐。']
+          : rich
+            ? ['结局 · 会做生意', '「他家面不便宜，可分量足，银子挣得踏实。」', '柜子沉了。有人说你精明，也有人说你冷。']
+            : ['结局 · 勉强糊口', '雨停了，店还开着，掌柜还在。', '没赚多少，也没亏。明天的面，还得早起去磨。'];
+      return { chapter: 4, view: 'out', out: 'clear', clock: '雨歇 · 清晨', weather: '天光落在山道上', door: 0, seats: [], served: [], coins: [], prop: '', speaker, dialog,
+        hint: `${hint}三日下来：柜上${cn(G.silver)}两，口碑${signed(G.renown)}。换一种待客法，会是另一个结局。`,
+        control: { type: 'next', label: '再开三日', to: 'intro' } };
+    },
+  };
+
+  function setWords(attr, list) {
+    if (list && list.length) scene.setAttribute(attr, list.join(' '));
+    else scene.removeAttribute(attr);
+  }
+
+  function render() {
+    const step = steps[name]();
+    const { control } = step;
+    scene.dataset.view = step.view;
+    scene.dataset.sky = step.sky;
+    scene.setAttribute('data-door', step.door);
+    scene.setAttribute('data-prop', step.prop);
+    if (step.view === 'out') scene.dataset.out = step.out; else scene.removeAttribute('data-out');
+    setWords('data-seats', step.seats);
+    setWords('data-served', step.served);
+    setWords('data-coins', step.coins);
+    const robes = { ...defaultRobes, ...step.robes };
+    for (const seat of ['a', 'b', 'c']) document.querySelector('.seat-' + seat + ' > use').setAttribute('style', '--robe:' + robes[seat] + ';--edge:' + edges[robes[seat]]);
+    byId('clock').textContent = step.clock;
+    byId('weather').textContent = step.weather;
+    byId('speaker').textContent = step.speaker;
+    byId('dialog').textContent = step.dialog;
+    byId('hint').textContent = step.hint;
+    byId('silver').textContent = cn(G.silver);
+    byId('renown').textContent = signed(G.renown);
+    byId('noodles').textContent = cn(G.noodles);
+    const keyboardFocus = document.activeElement === action || choices.contains(document.activeElement);
+    choices.replaceChildren();
+    action.hidden = control.type !== 'next';
+    choices.hidden = control.type !== 'choice';
+    if (control.type === 'next') {
+      byId('action-label').textContent = control.label;
+    } else {
+      choices.setAttribute('aria-label', control.prompt);
+      control.options.forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice';
+        button.disabled = Boolean(option.disabled);
+        const strong = document.createElement('strong');
+        strong.textContent = option.text;
+        const small = document.createElement('small');
+        small.textContent = option.sub;
+        button.append(strong, small);
+        button.addEventListener('click', () => act(() => { option.run(); enter(option.to); }));
+        button.addEventListener('keydown', (event) => {
+          if (event.repeat && (event.key === 'Enter' || event.code === 'Space')) event.preventDefault();
+        });
+        choices.append(button);
+      });
+    }
+    if (control.type === 'choice') {
+      // Focus the group, not a default answer: Tab then Enter picks deliberately.
+      choices.tabIndex = -1;
+      choices.focus({ preventScroll: true });
+    } else if (keyboardFocus) {
+      action.focus({ preventScroll: true });
+    }
+    progress.forEach((item, index) => {
+      item.classList.toggle('done', index < step.chapter);
+      if (index === step.chapter) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+  }
+
+  // A double click or a held key should never spend two turns.
+  function act(work) {
+    const now = performance.now();
+    if (now - lastInput < 330) return;
+    lastInput = now;
+    work();
+  }
+
+  function enter(next) {
+    if (next === 'intro') { G.silver = 0; G.renown = 0; G.noodles = 0; biz = null; }
+    if (next === 'biz' && name !== 'biz') startBiz(pendingDay);
+    name = next;
+    render();
+  }
+
+  action.addEventListener('click', () => act(() => {
+    const { control } = steps[name]();
+    if (control.type !== 'next') return;
+    control.do && control.do();
+    if (control.to) enter(control.to); else render();
+  }));
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target === action || event.target === document.body || event.target === document.documentElement) {
+      event.preventDefault();
+      if (!event.repeat) action.click();
+    }
+  });
+  action.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' && event.repeat) event.preventDefault();
+  });
+
+  const motion = byId('motion');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function updateMotion() {
+    motion.hidden = reducedMotion.matches;
+  }
+  motion.addEventListener('click', () => {
+    const paused = scene.toggleAttribute('data-still');
+    motion.setAttribute('aria-pressed', String(paused));
+    motion.textContent = paused ? '恢复雨景动画' : '暂停雨景动画';
+  });
+  reducedMotion.addEventListener('change', updateMotion);
+  updateMotion();
+  render();
+})();
+</script>
+</body>
+</html>
