@@ -1,197 +1,137 @@
-import type { Kind } from '../game/rules';
+import type { CSSProperties } from 'react';
+import { KIND_LABEL, type Kind } from '../game/rules';
 
-const SIZE = 64;
-
-function Sausage() {
-  return (
-    <g transform="rotate(-28 32 32)">
-      <rect x="10" y="25" width="44" height="14" rx="7" fill="#a8321f" />
-      <rect x="14" y="28" width="30" height="3" rx="1.5" fill="#d9614a" />
-      <path d="M10 32l-5-3v6zM54 32l5-3v6z" fill="#7a1d12" />
-    </g>
-  );
-}
-
-function Shrimp() {
-  return (
-    <g>
-      <path
-        d="M44 20a15 15 0 1 0 0 25"
-        fill="none"
-        stroke="#e8703a"
-        strokeLinecap="round"
-        strokeWidth="11"
-      />
-      <path
-        d="M30 22.5v7M23.5 27l4 5M21 34h7M23.5 41l4-5"
-        stroke="#f5a77c"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-      <path d="M44 15l9-4-3 9 3 8-9-4z" fill="#d4552a" />
-      <circle cx="44" cy="19" r="1.6" fill="#3b2412" />
-    </g>
-  );
-}
-
-function Lettuce() {
-  return (
-    <g>
-      <ellipse cx="24" cy="30" rx="12" ry="17" fill="#4f9e33" />
-      <ellipse cx="40" cy="28" rx="12" ry="17" fill="#6cbf45" />
-      <ellipse cx="32" cy="34" rx="11" ry="16" fill="#8fd45f" />
-      <path
-        d="M32 18v32M22 24l4 20M42 22l-4 20"
-        stroke="#e9f7d8"
-        strokeLinecap="round"
-        strokeWidth="2"
-        fill="none"
-      />
-    </g>
-  );
-}
-
-function Mushroom() {
-  return (
-    <g>
-      <path d="M10 34a22 17 0 0 1 44 0z" fill="#c69a6a" />
-      <rect x="10" y="31" width="44" height="4" rx="2" fill="#8c6240" />
-      <path
-        d="M26 34h12l2 16a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3z"
-        fill="#f3e4c4"
-      />
-    </g>
-  );
-}
-
-function Fish() {
-  return (
-    <g transform="rotate(-12 32 32)">
-      <rect x="12" y="22" width="40" height="22" rx="5" fill="#efb3aa" />
-      <path
-        d="M20 22v22M28 22v22M36 22v22M44 22v22"
-        stroke="#fbd9d2"
-        strokeWidth="2.5"
-      />
-      <rect x="12" y="22" width="40" height="5" rx="2.5" fill="#d98a84" />
-    </g>
-  );
-}
-
-function Luncheon() {
-  return (
-    <g>
-      <rect x="14" y="14" width="36" height="36" rx="6" fill="#e0847b" />
-      <rect x="20" y="20" width="24" height="24" rx="4" fill="#f2aaa2" />
-      <path d="M22 22l20 20" stroke="#fbd9d2" strokeWidth="2" />
-    </g>
-  );
-}
-
-function Chicken() {
-  return (
-    <g>
-      <ellipse cx="26" cy="38" rx="15" ry="12" transform="rotate(-35 26 38)" fill="#b5652a" />
-      <ellipse cx="22" cy="42" rx="7" ry="4" transform="rotate(-35 22 42)" fill="#d98a48" />
-      <rect x="34" y="20" width="20" height="6" rx="3" transform="rotate(-35 44 23)" fill="#f6eedb" />
-      <circle cx="50" cy="12" r="4" fill="#f6eedb" />
-      <circle cx="56" cy="18" r="4" fill="#f6eedb" />
-    </g>
-  );
-}
-
-function Tofu() {
-  return (
-    <g>
-      <path d="M14 26l18-9 18 9-18 9z" fill="#fffdf5" />
-      <path d="M14 26v14l18 9V35z" fill="#e9e1cf" />
-      <path d="M50 26v14l-18 9V35z" fill="#f4efe2" />
-    </g>
-  );
-}
-
-function Duckblood() {
-  return (
-    <g>
-      <path d="M12 30l14-7 14 7-14 7z" fill="#a92a3a" />
-      <path d="M12 30v12l14 7V37z" fill="#741322" />
-      <path d="M40 30v12l-14 7V37z" fill="#8c1d2d" />
-      <path d="M28 22l14-7 14 7-14 7z" fill="#c03a4a" />
-      <path d="M28 22v12l14 7V29z" fill="#741322" />
-      <path d="M56 22v12l-14 7V29z" fill="#8c1d2d" />
-    </g>
-  );
-}
-
-const SHAPES: Record<Kind, () => JSX.Element> = {
-  sausage: Sausage,
-  shrimp: Shrimp,
-  lettuce: Lettuce,
-  mushroom: Mushroom,
-  fish: Fish,
-  luncheon: Luncheon,
-  chicken: Chicken,
-  tofu: Tofu,
-  duckblood: Duckblood,
+/** 食材图:用系统自带的彩色食物表情,各平台都是写实的立体小图 */
+const EMOJI: Record<Kind, string> = {
+  sausage: '🌭',
+  shrimp: '🍤',
+  lettuce: '🥬',
+  mushroom: '🍄',
+  fish: '🐟',
+  luncheon: '🍖',
+  chicken: '🍗',
+  fishcake: '🍥',
+  squid: '🦑',
 };
 
-export function Ingredient({ kind }: { kind: Kind }) {
-  const Shape = SHAPES[kind];
+export function Food({
+  kind,
+  className,
+  style,
+}: {
+  kind: Kind;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" focusable="false">
-      <Shape />
-    </svg>
+    <span
+      role="img"
+      aria-label={KIND_LABEL[kind]}
+      className={`food${className ? ` ${className}` : ''}`}
+      style={style}
+    >
+      {EMOJI[kind]}
+    </span>
   );
 }
 
+/** 鸳鸯锅:红汤白汤一分为二,炉火在下面烧,热气往上冒 */
 export function Hotpot({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
-      viewBox="0 0 200 170"
+      className={`pot${className ? ` ${className}` : ''}`}
+      viewBox="0 0 220 180"
       aria-hidden="true"
       focusable="false"
     >
-      {/* 炉架和火 */}
-      <rect x="40" y="132" width="120" height="14" rx="4" fill="#2b2b2e" />
-      <path
-        d="M70 136q6-16 12 0q6-18 12 0q6-16 12 0q6-18 12 0q6-16 12 0"
-        fill="none"
-        stroke="#f28a1f"
-        strokeLinecap="round"
-        strokeWidth="5"
-      />
-      {/* 锅体 */}
-      <circle cx="100" cy="82" r="74" fill="#1f1f22" />
-      <circle cx="100" cy="80" r="66" fill="#f5eddb" />
-      <path
-        d="M100 14a66 66 0 0 1 0 132a33 33 0 0 1 0-66a33 33 0 0 0 0-66z"
-        fill="#d8321f"
-      />
-      <path
-        d="M100 14a66 66 0 0 1 0 132a33 33 0 0 1 0-66a33 33 0 0 0 0-66z"
-        fill="none"
-        stroke="#b0210f"
-        strokeWidth="1.5"
-      />
-      {/* 红汤里的辣椒和花椒 */}
-      <g fill="#f7b32b">
-        <rect x="58" y="58" width="14" height="4" rx="2" transform="rotate(30 65 60)" />
-        <rect x="48" y="96" width="14" height="4" rx="2" transform="rotate(-25 55 98)" />
-        <rect x="76" y="112" width="14" height="4" rx="2" transform="rotate(15 83 114)" />
+      <defs>
+        <radialGradient id="pot-red" cx="40%" cy="35%" r="75%">
+          <stop offset="0" stopColor="#f0553a" />
+          <stop offset="0.6" stopColor="#d8321f" />
+          <stop offset="1" stopColor="#a8230f" />
+        </radialGradient>
+        <radialGradient id="pot-white" cx="45%" cy="35%" r="75%">
+          <stop offset="0" stopColor="#fffdf4" />
+          <stop offset="0.7" stopColor="#f4e9cf" />
+          <stop offset="1" stopColor="#dcc9a0" />
+        </radialGradient>
+        <linearGradient id="pot-rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#55505a" />
+          <stop offset="1" stopColor="#1d1a20" />
+        </linearGradient>
+        <clipPath id="pot-broth">
+          <circle cx="110" cy="84" r="64" />
+        </clipPath>
+      </defs>
+
+      {/* 热气 */}
+      <g className="steam" fill="none" stroke="#fff" strokeLinecap="round">
+        <path className="steam__wisp steam__wisp--1" d="M70 52c-8-10 8-18 0-30" strokeWidth="7" />
+        <path className="steam__wisp steam__wisp--2" d="M112 44c-9-11 9-20 0-34" strokeWidth="8" />
+        <path className="steam__wisp steam__wisp--3" d="M152 52c-8-10 8-18 0-30" strokeWidth="7" />
       </g>
-      <circle cx="70" cy="78" r="2.4" fill="#7a1d12" />
-      <circle cx="60" cy="108" r="2.4" fill="#7a1d12" />
-      {/* 白汤里的葱段和蘑菇片 */}
-      <g fill="#9bcf62">
-        <rect x="128" y="52" width="16" height="5" rx="2.5" transform="rotate(-20 136 54)" />
-        <rect x="132" y="104" width="16" height="5" rx="2.5" transform="rotate(25 140 106)" />
+
+      {/* 炉子和火 */}
+      <rect x="46" y="146" width="128" height="12" rx="5" fill="#2b2730" />
+      <rect x="62" y="156" width="96" height="10" rx="4" fill="#1b181e" />
+      <g className="flame">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d="M0 0c-6-8-3-14 0-20c3 6 6 12 0 20z"
+            fill={i % 2 ? '#ffb238' : '#ff7a1f'}
+            transform={`translate(${66 + i * 11} 150) scale(${i % 2 ? 0.8 : 1})`}
+          />
+        ))}
       </g>
-      <ellipse cx="120" cy="80" rx="7" ry="4" fill="#d9bd93" />
-      <ellipse cx="138" cy="72" rx="6" ry="3.5" fill="#e4cda8" />
+
       {/* 锅耳 */}
-      <rect x="18" y="72" width="18" height="16" rx="4" fill="#1f1f22" />
-      <rect x="164" y="72" width="18" height="16" rx="4" fill="#1f1f22" />
+      <rect x="18" y="72" width="24" height="22" rx="7" fill="url(#pot-rim)" />
+      <rect x="178" y="72" width="24" height="22" rx="7" fill="url(#pot-rim)" />
+
+      {/* 锅体与汤 */}
+      <circle cx="110" cy="84" r="76" fill="url(#pot-rim)" />
+      <circle cx="110" cy="84" r="66" fill="#8c2a16" />
+      <g clipPath="url(#pot-broth)">
+        <circle cx="110" cy="84" r="64" fill="url(#pot-white)" />
+        <path
+          d="M110 20a64 64 0 0 1 0 128a32 32 0 0 1 0-64a32 32 0 0 0 0-64z"
+          fill="url(#pot-red)"
+        />
+        {/* 红汤:辣椒、花椒、鸭血 */}
+        <g fill="#8f1a0c">
+          <path d="M62 62l26 8-3 5-26-8z" />
+          <path d="M60 112l24-12 3 5-24 12z" />
+          <path d="M96 128l20 6-2 5-20-6z" />
+        </g>
+        <g fill="#f6b433">
+          <path d="M64 64l24 7-1 2-24-7z" />
+          <path d="M62 113l22-11 1 2-22 11z" />
+        </g>
+        <circle cx="70" cy="88" r="3" fill="#6b1208" />
+        <circle cx="84" cy="100" r="2.4" fill="#6b1208" />
+        <circle cx="62" cy="76" r="2.4" fill="#6b1208" />
+        <g fill="#8c1d2d" stroke="#5e0f1c" strokeWidth="1">
+          <rect x="74" y="120" width="13" height="13" rx="2" />
+          <rect x="120" y="132" width="12" height="12" rx="2" />
+        </g>
+        {/* 白汤:葱段、香菇、豆腐 */}
+        <g fill="#7cc44a" stroke="#4f8f26" strokeWidth="1">
+          <rect x="146" y="58" width="22" height="8" rx="4" transform="rotate(-18 157 62)" />
+          <rect x="150" y="112" width="22" height="8" rx="4" transform="rotate(16 161 116)" />
+        </g>
+        <g fill="#d9b485" stroke="#a9824f" strokeWidth="1">
+          <ellipse cx="132" cy="82" rx="10" ry="6" />
+          <ellipse cx="152" cy="92" rx="8" ry="5" />
+        </g>
+        <g fill="#fffdf5" stroke="#d9c9a4" strokeWidth="1">
+          <rect x="124" y="52" width="11" height="11" rx="2" />
+          <rect x="168" y="74" width="11" height="11" rx="2" />
+        </g>
+        {/* 油光 */}
+        <ellipse cx="84" cy="52" rx="22" ry="9" fill="#fff" opacity="0.18" />
+        <ellipse cx="146" cy="118" rx="18" ry="7" fill="#fff" opacity="0.5" />
+      </g>
     </svg>
   );
 }

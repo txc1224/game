@@ -8,23 +8,43 @@ import {
   orderProgress,
   tap,
   type Clear,
+  type Order,
 } from './game/rules';
 import { level1 } from './game/level1';
-import { Hotpot, Ingredient } from './components/Ingredients';
+import { Food, Hotpot } from './components/Ingredients';
 
-const FLASH_MS = 480;
-const SPLASH_MS = 520;
+const FLASH_MS = 520;
+const FLY_MS = 480;
+const SPLASH_MS = 560;
+
+/** 一样食材从棋盘飞进锅里的动画 */
+interface Fly {
+  nonce: number;
+  kind: Order['kind'];
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
 
 export default function App() {
   const [game, setGame] = useState(() => createGame(level1));
-  const [flash, setFlash] = useState<(Clear & { nonce: number }) | null>(null);
+  const [flash, setFlash] = useState<
+    (Clear & { nonce: number; slots: number[] }) | null
+  >(null);
+  const [fly, setFly] = useState<Fly | null>(null);
   const [splash, setSplash] = useState(0);
   const nonce = useRef(0);
+  const potRef = useRef<HTMLDivElement>(null);
 
   const freeIds = useMemo(
-    () => new Set(game.tiles.filter((t) => isFree(game.tiles, t.id)).map((t) => t.id)),
+    () =>
+      new Set(
+        game.tiles.filter((t) => isFree(game.tiles, t.id)).map((t) => t.id),
+      ),
     [game.tiles],
   );
+
   // 被压得越少,盘越靠上:画得越大、阴影越重、盖住下面的盘
   const liftOf = useMemo(() => {
     const deepest = maxDepth(game.level.tiles);
@@ -35,23 +55,48 @@ export default function App() {
     return map;
   }, [game.level]);
 
+  const bouncePot = useCallback(() => {
+    nonce.current += 1;
+    setSplash((n) => n + 1);
+    return nonce.current;
+  }, []);
+
   const onTile = useCallback(
-    (id: string) => {
+    (id: string, from: DOMRect) => {
       const result = tap(game, id);
       if (!result.accepted) return;
       setGame(result.state);
+
+      if (result.drop) {
+        // 订单食材:从盘子的位置飞到锅心
+        const pot = potRef.current?.getBoundingClientRect();
+        const x = from.left + from.width / 2;
+        const y = from.top + from.height / 2;
+        setFly({
+          nonce: bouncePot(),
+          kind: result.drop.kind,
+          x,
+          y,
+          dx: pot ? pot.left + pot.width / 2 - x : 0,
+          dy: pot ? pot.top + pot.height / 2 - y : -200,
+        });
+      }
+
       if (result.clear) {
-        nonce.current += 1;
-        setFlash({ ...result.clear, nonce: nonce.current });
-        setSplash((n) => n + 1);
+        // 三件下锅:在原来占的槽位上往上飞
+        const slots = result.clear.tiles.map(
+          (t) => game.tray.findIndex((held) => held.id === t.id),
+        );
+        setFlash({ ...result.clear, nonce: bouncePot(), slots });
       }
     },
-    [game],
+    [game, bouncePot],
   );
 
   const restart = useCallback(() => {
     setGame(createGame(level1));
     setFlash(null);
+    setFly(null);
   }, []);
 
   useEffect(() => {
@@ -60,7 +105,12 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [flash]);
 
-  const splashing = splash > 0;
+  useEffect(() => {
+    if (!fly) return;
+    const timer = window.setTimeout(() => setFly(null), FLY_MS);
+    return () => window.clearTimeout(timer);
+  }, [fly]);
+
   useEffect(() => {
     if (!splash) return;
     const timer = window.setTimeout(() => setSplash(0), SPLASH_MS);
@@ -71,6 +121,18 @@ export default function App() {
   const percent = Math.floor((progress.done / progress.total) * 100);
   const { board, traySize } = game.level;
   const traySlots = Array.from({ length: traySize }, (_, i) => game.tray[i]);
+  const [firstOrder, secondOrder] = game.orders;
+  const ended = game.status !== 'playing';
+
+  const orderCard = (order: Order | undefined, side: 'left' | 'right') =>
+    order && (
+      <div className={`order order--${side}`}>
+        <Food kind={order.kind} className="order__food" />
+        <span key={order.done} className="order__count">
+          ×{order.need - order.done}
+        </span>
+      </div>
+    );
 
   return (
     <div className="app">
@@ -92,26 +154,18 @@ export default function App() {
       </header>
 
       <section className="counter" aria-label="锅与订单">
-        {game.orders.map((order, i) => (
-          <div key={order.kind}>
-            <div className={`order order--${i === 0 ? 'left' : 'right'}`}>
-              <Ingredient kind={order.kind} />
-              <span className="order__count">×{order.need - order.done}</span>
-            </div>
-            {i === 0 && (
-              <Hotpot className={`pot${splashing ? ' pot--splash' : ''}`} />
-            )}
-          </div>
-        ))}
+        {orderCard(firstOrder, 'left')}
+        <div className="counter__pot" ref={potRef}>
+          <Hotpot />
+        </div>
+        {orderCard(secondOrder, 'right')}
       </section>
 
       <section className="tray" aria-label="暂存位">
         {traySlots.map((tile, i) =>
           tile ? (
             <span key={tile.id} className="slot slot--filled">
-              <span className="slot__food slot__food--in">
-                <Ingredient kind={tile.kind} />
-              </span>
+              <Food kind={tile.kind} className="slot__food slot__food--in" />
             </span>
           ) : (
             <span key={`empty-${i}`} className="slot" />
@@ -122,54 +176,57 @@ export default function App() {
             <span
               key={`${flash.nonce}-${tile.id}`}
               className="slot slot--flash"
-              style={{ ['--i' as string]: game.tray.length + i }}
+              style={{ ['--i' as string]: flash.slots[i] ?? i }}
             >
-              <span className="slot__food slot__food--out">
-                <Ingredient kind={tile.kind} />
-              </span>
+              <Food kind={tile.kind} className="slot__food slot__food--out" />
             </span>
           ))}
       </section>
 
       <main
-        className="board"
+        className={`board${splash ? ' board--splash' : ''}`}
         style={{ aspectRatio: `${board.width} / ${board.height}` }}
       >
         {game.tiles.map((tile) => {
           const free = freeIds.has(tile.id);
+          const lift = liftOf.get(tile.id) ?? 0;
+          const size = tile.size ?? 26;
           return (
             <button
               key={tile.id}
               type="button"
               className={`tile${free ? '' : ' tile--blocked'}`}
-              data-lift={liftOf.get(tile.id) ?? 0}
+              data-lift={lift}
+              aria-label={KIND_LABEL[tile.kind]}
+              aria-disabled={!free || ended}
+              onClick={(e) => onTile(tile.id, e.currentTarget.getBoundingClientRect())}
               style={{
                 left: `${(tile.x / board.width) * 100}%`,
                 top: `${(tile.y / board.height) * 100}%`,
-                width: `${((tile.size ?? 26) / board.width) * 100}%`,
-                zIndex: (liftOf.get(tile.id) ?? 0) + 1,
-                ['--s' as string]: 1 + (liftOf.get(tile.id) ?? 0) * 0.06,
+                width: `${(size / board.width) * 100}%`,
+                zIndex: lift + 1,
+                ['--lift' as string]: lift,
               }}
-              aria-label={KIND_LABEL[tile.kind]}
-              aria-disabled={!free || game.status !== 'playing'}
-              onClick={() => onTile(tile.id)}
             >
-              <span className="tile__plate">
-                <Ingredient kind={tile.kind} />
-              </span>
+              <span className="tile__plate" />
+              <Food
+                kind={tile.kind}
+                className="tile__food"
+                style={{ fontSize: `${size * 0.62}cqw` }}
+              />
             </button>
           );
         })}
 
-        {game.status !== 'playing' && (
+        {ended && (
           <div className="result" role="dialog" aria-live="polite">
             <div className="result__card">
               <Hotpot className="result__pot" />
               <h2>{game.status === 'won' ? '开锅,订单齐了' : '暂存位满了'}</h2>
               <p>
                 {game.status === 'won'
-                  ? `两张订单全部下锅,用了 ${game.moves} 步`
-                  : `还差 ${progress.total - progress.done} 份食材没下锅`}
+                  ? `两张订单全部拿齐,用了 ${game.moves} 步`
+                  : `还差 ${progress.total - progress.done} 份食材没拿齐`}
               </p>
               <button type="button" className="result__button" onClick={restart}>
                 {game.status === 'won' ? '再来一局' : '重新开局'}
@@ -187,6 +244,23 @@ export default function App() {
           <span>重新开局</span>
         </button>
       </footer>
+
+      {fly && (
+        <span
+          key={fly.nonce}
+          className="fly"
+          style={
+            {
+              left: fly.x,
+              top: fly.y,
+              '--dx': `${fly.dx}px`,
+              '--dy': `${fly.dy}px`,
+            } as React.CSSProperties
+          }
+        >
+          <Food kind={fly.kind} className="fly__food" />
+        </span>
+      )}
     </div>
   );
 }
