@@ -48,6 +48,15 @@ const GAMES: GameCard[] = [
     path: './wuxia-inn/',
     emoji: '🏮',
   },
+  {
+    id: 'hotpot-triple',
+    title: '火锅三配',
+    subtitle: '火锅食材三消',
+    desc: '鸳鸯锅烧开了,客人点了两张单。掀开压着的盘子找食材,点进锅里凑单;暂存位只有五个,别让配菜占满。',
+    tags: ['三消', '配对', '闯关'],
+    path: './hotpot-triple/',
+    emoji: '🍲',
+  },
 ];
 
 export default function App() {
