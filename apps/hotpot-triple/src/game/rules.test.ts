@@ -90,112 +90,129 @@ describe('遮挡', () => {
   });
 });
 
-describe('槽位与三配', () => {
-  it('不满三件时留在槽里,满三件一起下锅', () => {
+describe('订单食材直接下锅', () => {
+  it('点到订单还要的食材,订单 -1,不占暂存位', () => {
+    const game = flatGame(
+      [
+        ['h1', 'shrimp'],
+        ['h2', 'shrimp'],
+        ['h3', 'shrimp'],
+        ['h4', 'shrimp'],
+      ],
+      [{ kind: 'shrimp', need: 4 }],
+    );
+    const one = tap(game, 'h1');
+    expect(one.drop?.id).toBe('h1');
+    expect(one.clear).toBeNull();
+    expect(one.state.orders[0]?.done).toBe(1);
+    expect(one.state.tray).toHaveLength(0);
+    expect(orderProgress(one.state.orders)).toEqual({ done: 1, total: 4 });
+
+    const three = play(one.state, ['h2', 'h3']);
+    expect(three.orders[0]?.done).toBe(3);
+    expect(three.tray).toHaveLength(0);
+    expect(three.clears).toHaveLength(0);
+    expect(three.status).toBe('playing');
+
+    const full = play(three, ['h4']);
+    expect(full.orders[0]?.done).toBe(4);
+    expect(full.status).toBe('won');
+  });
+
+  it('订单拿齐后再点同种食材,只进暂存位、不再记单', () => {
+    const game = flatGame(
+      [
+        ['s1', 'sausage'],
+        ['s2', 'sausage'],
+        ['a', 'fish'],
+      ],
+      [
+        { kind: 'sausage', need: 1 },
+        { kind: 'shrimp', need: 1 },
+      ],
+    );
+    const one = play(game, ['s1']);
+    expect(one.orders[0]?.done).toBe(1);
+    expect(one.status).toBe('playing');
+
+    const two = play(one, ['s2']);
+    expect(two.orders[0]?.done).toBe(1);
+    expect(two.tray.map((t) => t.id)).toEqual(['s2']);
+
+    const three = play(two, ['a']);
+    expect(three.orders.map((o) => o.done)).toEqual([1, 0]);
+    expect(three.tray.map((t) => t.id)).toEqual(['s2', 'a']);
+  });
+});
+
+describe('暂存位', () => {
+  it('非订单食材不满三件时留在槽里,满三件一起下锅', () => {
     const game = flatGame([
-      ['s1', 'sausage'],
-      ['s2', 'sausage'],
-      ['s3', 'sausage'],
+      ['f1', 'fish'],
+      ['f2', 'fish'],
+      ['f3', 'fish'],
     ]);
-    const two = play(game, ['s1', 's2']);
+    const two = play(game, ['f1', 'f2']);
     expect(two.tray).toHaveLength(2);
     expect(two.clears).toHaveLength(0);
 
-    const three = play(two, ['s3']);
+    const three = play(two, ['f3']);
+    expect(two.tray).toHaveLength(2); // 原状态不被改动
     expect(three.tray).toHaveLength(0);
     expect(three.clears).toHaveLength(1);
     expect(three.moves).toBe(3);
   });
 
-  it('订单按件数记进度,其他食材只消除不计单,订单满了不再重复记', () => {
-    const game = flatGame(
-      [
-        ['s1', 'sausage'],
-        ['s2', 'sausage'],
-        ['s3', 'sausage'],
-        ['s4', 'sausage'],
-        ['s5', 'sausage'],
-        ['s6', 'sausage'],
-        ['h1', 'shrimp'],
-        ['h2', 'shrimp'],
-        ['h3', 'shrimp'],
-        ['h4', 'shrimp'],
-        ['h5', 'shrimp'],
-        ['h6', 'shrimp'],
-        ['t1', 'tofu'],
-        ['t2', 'tofu'],
-        ['t3', 'tofu'],
-      ],
-      [
-        { kind: 'sausage', need: 3 },
-        { kind: 'shrimp', need: 6 },
-      ],
-    );
-    const after = play(game, [
-      's1', 's2', 's3', 'h1', 'h2', 'h3', 't1', 't2', 't3',
-    ]);
-    expect(after.orders.map((o) => o.done)).toEqual([3, 3]);
-    expect(after.clears.map((c) => c.forOrder)).toEqual([true, true, false]);
-    expect(orderProgress(after.orders)).toEqual({ done: 6, total: 9 });
-    expect(after.status).toBe('playing');
-
-    // 订单已经满了,同种食材再下锅只消除、不重复计单
-    const extra = play(after, ['s4', 's5', 's6']);
-    expect(extra.orders.map((o) => o.done)).toEqual([3, 3]);
-    expect(extra.clears.at(-1)?.forOrder).toBe(false);
-  });
-
   it('最后一格正好凑成三件时先消除,不判输', () => {
     const game = flatGame(
       [
-        ['s1', 'sausage'],
-        ['s2', 'sausage'],
-        ['s3', 'sausage'],
-        ['a', 'fish'],
-        ['b', 'tofu'],
+        ['f1', 'fish'],
+        ['f2', 'fish'],
+        ['a', 'luncheon'],
+        ['b', 'chicken'],
+        ['f3', 'fish'],
       ],
-      [{ kind: 'sausage', need: 6 }],
+      [{ kind: 'shrimp', need: 1 }],
     );
-    const before = play(game, ['s1', 's2', 'a', 'b']);
+    const before = play(game, ['f1', 'f2', 'a', 'b']);
     expect(before.tray).toHaveLength(4);
 
-    const after = play(before, ['s3']);
+    const after = play(before, ['f3']);
     expect(after.tray.map((t) => t.id)).toEqual(['a', 'b']);
     expect(after.status).toBe('playing');
   });
 
-  it('订单没做完且槽位被不同食材占满时判输,之后不能再点', () => {
+  it('订单没拿齐且槽位被不同食材占满时判输,之后不能再点', () => {
     const game = flatGame(
       [
-        ['s1', 'sausage'],
         ['a', 'fish'],
-        ['b', 'tofu'],
+        ['b', 'fishcake'],
         ['c', 'chicken'],
         ['d', 'luncheon'],
-        ['s2', 'sausage'],
-        ['s3', 'sausage'],
+        ['e', 'lettuce'],
+        ['h1', 'shrimp'],
       ],
-      [{ kind: 'sausage', need: 3 }],
+      [{ kind: 'shrimp', need: 1 }],
     );
-    const lost = play(game, ['s1', 'a', 'b', 'c', 'd']);
+    const lost = play(game, ['a', 'b', 'c', 'd', 'e']);
     expect(lost.status).toBe('lost');
-    expect(tap(lost, 's2').accepted).toBe(false);
     expect(lost.moves).toBe(5);
+    expect(tap(lost, 'h1').accepted).toBe(false);
   });
 
-  it('订单全部做完即通关,即使棋盘上还剩食材', () => {
+  it('订单全部拿齐即通关,即使棋盘和暂存位里还有食材', () => {
     const game = flatGame(
       [
-        ['s1', 'sausage'],
-        ['s2', 'sausage'],
-        ['s3', 'sausage'],
         ['a', 'fish'],
+        ['h1', 'shrimp'],
+        ['h2', 'shrimp'],
       ],
-      [{ kind: 'sausage', need: 3 }],
+      [{ kind: 'shrimp', need: 2 }],
     );
-    const won = play(game, ['s1', 's2', 's3']);
+    const won = play(game, ['a', 'h1', 'h2']);
     expect(won.status).toBe('won');
-    expect(won.tiles).toHaveLength(1);
+    expect(won.tray.map((t) => t.id)).toEqual(['a']);
+    expect(won.tiles).toHaveLength(0);
     expect(tap(won, 'a').accepted).toBe(false);
   });
 });
@@ -217,12 +234,12 @@ describe('第一关固定盘', () => {
     expect(route, '固定盘应可解').not.toBeNull();
     const won = play(game, route!);
     expect(won.status).toBe('won');
-    expect(won.clears.every((c) => c.tiles.length === 3)).toBe(true);
+    expect(won.orders.every((o) => o.done === o.need)).toBe(true);
   });
 
   it('乱拿五种不同食材会把槽位占满而输掉', () => {
     const lost = play(createGame(level1), [
-      'C1', 'C2', 'C3', 'x', 'e', 'v', 'q', 't',
+      'C1', 'C2', 'C3', 'x', 'e', 'f', 'q', 't',
     ]);
     expect(lost.status).toBe('lost');
   });

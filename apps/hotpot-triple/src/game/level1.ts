@@ -25,7 +25,7 @@ const cap = (
   x: number,
   y: number,
   blocks: string[],
-): Tile => ({ id, kind, x, y, blocks, size: 24 });
+): Tile => ({ id, kind, x, y, blocks, size: 22 });
 
 export const level1: Level = {
   id: 1,
@@ -42,15 +42,15 @@ export const level1: Level = {
     base('c', 'shrimp', 62, 14),
     base('d', 'lettuce', 86, 14),
     base('e', 'fish', 14, 40),
-    base('f', 'tofu', 38, 40),
+    base('f', 'fishcake', 38, 40),
     base('g', 'luncheon', 62, 40),
     base('h', 'chicken', 86, 40),
     base('i', 'sausage', 14, 66),
     base('j', 'lettuce', 38, 66),
     base('k', 'shrimp', 62, 66),
-    base('l', 'tofu', 86, 66),
+    base('l', 'fishcake', 86, 66),
     base('m', 'luncheon', 14, 92),
-    base('n', 'tofu', 38, 92),
+    base('n', 'fishcake', 38, 92),
     base('o', 'mushroom', 62, 92),
     base('p', 'chicken', 86, 92),
 
@@ -63,8 +63,8 @@ export const level1: Level = {
     mid('s', 'fish', 26, 92, ['m', 'n']),
     mid('t', 'lettuce', 74, 92, ['o', 'p']),
 
-    cap('C1', 'duckblood', 14, 27, ['a', 'u', 'e', 'x']),
-    cap('C2', 'duckblood', 86, 53, ['h', 'l', 'y', 'r']),
-    cap('C3', 'duckblood', 86, 79, ['l', 'p', 'r', 't']),
+    cap('C1', 'squid', 14, 27, ['a', 'u', 'e', 'x']),
+    cap('C2', 'squid', 86, 53, ['h', 'l', 'y', 'r']),
+    cap('C3', 'squid', 86, 79, ['l', 'p', 'r', 't']),
   ],
 };

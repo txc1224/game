@@ -6,8 +6,8 @@ export type Kind =
   | 'fish'
   | 'luncheon'
   | 'chicken'
-  | 'tofu'
-  | 'duckblood';
+  | 'fishcake'
+  | 'squid';
 
 export const KINDS: Kind[] = [
   'sausage',
@@ -17,8 +17,8 @@ export const KINDS: Kind[] = [
   'fish',
   'luncheon',
   'chicken',
-  'tofu',
-  'duckblood',
+  'fishcake',
+  'squid',
 ];
 
 export const KIND_LABEL: Record<Kind, string> = {
@@ -26,11 +26,11 @@ export const KIND_LABEL: Record<Kind, string> = {
   shrimp: '虾',
   lettuce: '生菜',
   mushroom: '香菇',
-  fish: '鱼片',
+  fish: '鱼',
   luncheon: '午餐肉',
   chicken: '鸡腿',
-  tofu: '豆腐',
-  duckblood: '鸭血',
+  fishcake: '鱼糕',
+  squid: '鱿鱼',
 };
 
 /** 一盘食材。x、y 是盘心在棋盘坐标系里的位置;blocks 是它压住的下层食材 id。 */
@@ -46,9 +46,9 @@ export interface Tile {
 
 export interface Order {
   kind: Kind;
-  /** 订单要几件,恒为 3 的倍数 */
+  /** 订单要几件 */
   need: number;
-  /** 已经下锅几件 */
+  /** 已经拿到几件 */
   done: number;
 }
 
@@ -64,10 +64,10 @@ export interface Level {
 
 export type Status = 'playing' | 'won' | 'lost';
 
+/** 暂存位里凑成的三件,一起下锅 */
 export interface Clear {
   kind: Kind;
   tiles: Tile[];
-  forOrder: boolean;
 }
 
 export interface GameState {
@@ -101,7 +101,9 @@ export function isFree(tiles: Tile[], id: string): boolean {
 export function layerDepth(allTiles: Tile[], id: string): number {
   let best = 0;
   for (const t of allTiles) {
-    if (t.blocks.includes(id)) best = Math.max(best, layerDepth(allTiles, t.id) + 1);
+    if (t.blocks.includes(id)) {
+      best = Math.max(best, layerDepth(allTiles, t.id) + 1);
+    }
   }
   return best;
 }
@@ -116,70 +118,79 @@ export interface TapResult {
   accepted: boolean;
   /** 这一回合凑成的三件,没凑成时为 null */
   clear: Clear | null;
+  /** 这一回合直接下锅的订单食材;没有时为 null */
+  drop: Tile | null;
 }
 
 /**
- * 点一下食材:进槽,同类满三件先消除,再判断输赢。
- * 订单全部做完算赢;没做完而且槽位已满才算输。
+ * 点一下食材:
+ * 1. 订单还要的食材:直接下锅,订单数量 -1,不占暂存位。
+ * 2. 其他食材:进暂存位;同种满三件一起下锅腾出位置。
+ * 3. 订单全部拿齐即通关;没拿齐而且暂存位被占满才判输。
  */
 export function tap(state: GameState, id: string): TapResult {
-  if (state.status !== 'playing') return { state, accepted: false, clear: null };
+  const rejected: TapResult = {
+    state,
+    accepted: false,
+    clear: null,
+    drop: null,
+  };
+  if (state.status !== 'playing') return rejected;
   const tile = state.tiles.find((t) => t.id === id);
-  if (!tile || !isFree(state.tiles, id)) {
-    return { state, accepted: false, clear: null };
-  }
+  if (!tile || !isFree(state.tiles, id)) return rejected;
 
   const tiles = state.tiles.filter((t) => t.id !== id);
-  const tray = [...state.tray, tile];
-  const same = tray.filter((t) => t.kind === tile.kind);
-  if (same.length < 3) {
+
+  const order = state.orders.find(
+    (o) => o.kind === tile.kind && o.done < o.need,
+  );
+  if (order) {
+    const orders = state.orders.map((o) =>
+      o === order ? { ...o, done: o.done + 1 } : o,
+    );
     return {
       state: {
-        ...state,
+        level: state.level,
         tiles,
-        tray,
-        status: tray.length >= state.level.traySize ? 'lost' : 'playing',
+        tray: state.tray,
+        orders,
+        status: orders.every((o) => o.done >= o.need) ? 'won' : 'playing',
         moves: state.moves + 1,
+        clears: state.clears,
       },
       accepted: true,
       clear: null,
+      drop: tile,
     };
   }
 
-  const matched = same.slice(0, 3);
-  const matchedIds = new Set(matched.map((t) => t.id));
-  const nextTray = tray.filter((t) => !matchedIds.has(t.id));
+  const held = [...state.tray, tile];
+  const same = held.filter((t) => t.kind === tile.kind);
+  let tray = held;
+  let clear: Clear | null = null;
+  if (same.length >= 3) {
+    const matched = same.slice(0, 3);
+    const matchedIds = new Set(matched.map((t) => t.id));
+    tray = held.filter((t) => !matchedIds.has(t.id));
+    clear = { kind: tile.kind, tiles: matched };
+  }
 
-  // 订单按件数计,一次下锅记三件
-  let forOrder = false;
-  const orders = state.orders.map((o) => {
-    if (!forOrder && o.kind === tile.kind && o.done < o.need) {
-      forOrder = true;
-      return { ...o, done: o.done + matched.length };
-    }
-    return o;
-  });
+  const status: Status =
+    tray.length >= state.level.traySize ? 'lost' : 'playing';
 
-  const won = orders.every((o) => o.done >= o.need);
-  const status: Status = won
-    ? 'won'
-    : nextTray.length >= state.level.traySize
-      ? 'lost'
-      : 'playing';
-
-  const clear: Clear = { kind: tile.kind, tiles: matched, forOrder };
   return {
     state: {
       level: state.level,
       tiles,
-      tray: nextTray,
-      orders,
+      tray,
+      orders: state.orders,
       status,
       moves: state.moves + 1,
-      clears: [...state.clears, clear],
+      clears: clear ? [...state.clears, clear] : state.clears,
     },
     accepted: true,
     clear,
+    drop: null,
   };
 }
 
